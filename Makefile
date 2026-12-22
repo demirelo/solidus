@@ -1,7 +1,10 @@
-.PHONY: setup test verify python-test
+.PHONY: setup setup-check test verify python-test
 
 setup:
 	./scripts/setup.sh
+
+setup-check:
+	./scripts/setup.sh --check
 
 test:
 	./scripts/test_all.sh

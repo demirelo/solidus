@@ -67,6 +67,8 @@ System prerequisites:
   `sudo apt-get install qemu-user-static`) because the pinned solc binaries are
   x86-64.
 
+Run `make setup-check` from the checkout for a read-only prerequisite check. It checks command availability on your current PATH, not tool versions, and downloads nothing.
+
 Then run:
 
 ```sh
