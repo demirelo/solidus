@@ -33,6 +33,14 @@ fi
 
 export PATH="$HOME/.local/bin:$HOME/.elan/bin:$HOME/.foundry/bin:$PATH"
 
+if [[ "$(uname -s)" == "Linux" ]] &&
+    [[ "$(uname -m)" == "arm64" || "$(uname -m)" == "aarch64" ]] &&
+    ! command -v qemu-x86_64 >/dev/null 2>&1; then
+  printf 'error: Linux ARM64 needs qemu-x86_64 for the pinned solc binaries\n' >&2
+  printf 'Debian/Ubuntu: sudo apt-get install qemu-user-static\n' >&2
+  exit 1
+fi
+
 if ! command -v uv >/dev/null 2>&1; then
   printf 'installing uv\n'
   curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -68,14 +76,6 @@ fi
 if ! uv tool list | grep -Fxq 'solc-select v1.2.0'; then
   printf 'installing solc-select 1.2.0 with uv\n'
   uv tool install --force 'solc-select==1.2.0'
-fi
-
-if [[ "$(uname -s)" == "Linux" ]] &&
-    [[ "$(uname -m)" == "arm64" || "$(uname -m)" == "aarch64" ]] &&
-    ! command -v qemu-x86_64 >/dev/null 2>&1; then
-  printf 'error: Linux ARM64 needs qemu-x86_64 for the pinned solc binaries\n' >&2
-  printf 'Debian/Ubuntu: sudo apt-get install qemu-user-static\n' >&2
-  exit 1
 fi
 
 solc_versions=(0.8.17 0.8.19 0.8.26 0.8.35)
