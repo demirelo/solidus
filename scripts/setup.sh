@@ -1,6 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+  printf 'usage: ./scripts/setup.sh [--check | --help]\n'
+  printf '  (no arguments)  install the development environment\n'
+  printf '  --check         look up host prerequisites on PATH; install nothing\n'
+  printf '  -h, --help      show this help\n'
+}
+
+check_only=0
+if (( $# > 1 )); then
+  printf 'error: expected at most one argument\n' >&2
+  usage >&2
+  exit 2
+elif (( $# == 1 )); then
+  case "$1" in
+    --check) check_only=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *)
+      printf 'error: unknown argument: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+fi
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
@@ -31,7 +55,31 @@ if (( ${#missing[@]} > 0 )); then
   exit 1
 fi
 
-export PATH="$HOME/.local/bin:$HOME/.elan/bin:$HOME/.foundry/bin:$PATH"
+# --check uses only the caller's PATH.
+if (( ! check_only )); then
+  export PATH="$HOME/.local/bin:$HOME/.elan/bin:$HOME/.foundry/bin:$PATH"
+fi
+
+if [[ "$(uname -s)" == "Linux" ]] &&
+    [[ "$(uname -m)" == "arm64" || "$(uname -m)" == "aarch64" ]] &&
+    ! command -v qemu-x86_64 >/dev/null 2>&1; then
+  printf 'error: Linux ARM64 needs qemu-x86_64 for the pinned solc binaries\n' >&2
+  printf 'Debian/Ubuntu: sudo apt-get install qemu-user-static\n' >&2
+  exit 1
+fi
+
+if (( check_only )); then
+  printf 'required host prerequisites: found on PATH\n'
+  printf 'optional tools (informational; looked up on PATH, not run):\n'
+  for command_name in uv elan lake solc-select forge cast; do
+    if command -v "$command_name" >/dev/null 2>&1; then
+      printf '  %s: found\n' "$command_name"
+    else
+      printf '  %s: not found\n' "$command_name"
+    fi
+  done
+  exit 0
+fi
 
 if ! command -v uv >/dev/null 2>&1; then
   printf 'installing uv\n'
@@ -68,14 +116,6 @@ fi
 if ! uv tool list | grep -Fxq 'solc-select v1.2.0'; then
   printf 'installing solc-select 1.2.0 with uv\n'
   uv tool install --force 'solc-select==1.2.0'
-fi
-
-if [[ "$(uname -s)" == "Linux" ]] &&
-    [[ "$(uname -m)" == "arm64" || "$(uname -m)" == "aarch64" ]] &&
-    ! command -v qemu-x86_64 >/dev/null 2>&1; then
-  printf 'error: Linux ARM64 needs qemu-x86_64 for the pinned solc binaries\n' >&2
-  printf 'Debian/Ubuntu: sudo apt-get install qemu-user-static\n' >&2
-  exit 1
 fi
 
 solc_versions=(0.8.17 0.8.19 0.8.26 0.8.35)
